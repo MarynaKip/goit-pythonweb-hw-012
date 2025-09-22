@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app import models, schemas, crud
-from app.auth import get_current_user
+from app.auth import get_current_user, require_admin
 from app.database import SessionLocal, engine, Base
 from app.models import User
 from app.routers import auth
@@ -31,6 +31,21 @@ def get_db():
 
 @app.post("/contacts/", response_model=schemas.ContactOut, status_code=201)
 def create_contact(contact: schemas.ContactCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """
+    Create a new contact for the current user.
+
+    Args:
+        contact (ContactCreate): Contact details (first name, last name, email, phone, birthday, etc.).
+        db (Session, optional): SQLAlchemy session dependency.
+        current_user (User, optional): Current authenticated user.
+
+    Returns:
+        ContactOut: Newly created contact object.
+
+    Raises:
+        HTTPException:
+            - 400 if a contact with the same email already exists for this user.
+    """
     if db.query(models.Contact).filter(
         models.Contact.email == contact.email,
         models.Contact.user_id == current_user.id
@@ -45,6 +60,21 @@ def list_contacts(skip: int = 0, limit: int = 100,
                   email: Optional[str] = Query(None),
                   db: Session = Depends(get_db),
                   current_user: User = Depends(get_current_user)):
+    """
+    Retrieve a list of contacts for the current user.
+
+    Args:
+        skip (int, optional): Number of records to skip. Default is 0.
+        limit (int, optional): Maximum number of records to return. Default is 100.
+        first_name (str, optional): Filter contacts by first name.
+        last_name (str, optional): Filter contacts by last name.
+        email (str, optional): Filter contacts by email.
+        db (Session, optional): SQLAlchemy session dependency.
+        current_user (User, optional): Current authenticated user.
+
+    Returns:
+        List[ContactOut]: List of contacts.
+    """
     contacts = db.query(models.Contact).filter(
         models.Contact.user_id == current_user.id
     ).all()
@@ -52,6 +82,21 @@ def list_contacts(skip: int = 0, limit: int = 100,
 
 @app.get("/contacts/{contact_id}", response_model=schemas.ContactOut)
 def get_contact(contact_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """
+    Retrieve a specific contact by ID.
+
+    Args:
+        contact_id (int): ID of the contact to retrieve.
+        db (Session, optional): SQLAlchemy session dependency.
+        current_user (User, optional): Current authenticated user.
+
+    Returns:
+        ContactOut: Contact object.
+
+    Raises:
+        HTTPException:
+            - 404 if the contact is not found or does not belong to the current user.
+    """
     contact = db.query(models.Contact).filter(
         models.Contact.id == contact_id,
         models.Contact.user_id == current_user.id
@@ -62,6 +107,22 @@ def get_contact(contact_id: int, db: Session = Depends(get_db), current_user: Us
 
 @app.put("/contacts/{contact_id}", response_model=schemas.ContactOut)
 def update_contact(contact_id: int, contact_in: schemas.ContactUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """
+    Update an existing contact.
+
+    Args:
+        contact_id (int): ID of the contact to update.
+        contact_in (ContactUpdate): Updated contact data.
+        db (Session, optional): SQLAlchemy session dependency.
+        current_user (User, optional): Current authenticated user.
+
+    Returns:
+        ContactOut: Updated contact object.
+
+    Raises:
+        HTTPException:
+            - 404 if the contact is not found or does not belong to the current user.
+    """
     contact = db.query(models.Contact).filter(
         models.Contact.id == contact_id,
         models.Contact.user_id == current_user.id
@@ -78,6 +139,21 @@ def update_contact(contact_id: int, contact_in: schemas.ContactUpdate, db: Sessi
 
 @app.delete("/contacts/{contact_id}", status_code=204)
 def delete_contact(contact_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """
+    Delete a contact by ID.
+
+    Args:
+        contact_id (int): ID of the contact to delete.
+        db (Session, optional): SQLAlchemy session dependency.
+        current_user (User, optional): Current authenticated user.
+
+    Returns:
+        None
+
+    Raises:
+        HTTPException:
+            - 404 if the contact is not found or does not belong to the current user.
+    """
     contact = db.query(models.Contact).filter(
         models.Contact.id == contact_id,
         models.Contact.user_id == current_user.id
@@ -91,6 +167,17 @@ def delete_contact(contact_id: int, db: Session = Depends(get_db), current_user:
 
 @app.get("/contacts/upcoming_birthdays", response_model=List[schemas.ContactBirthday])
 def get_upcoming_birthdays(days: int = Query(7, ge=1, le=365), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """
+    Retrieve upcoming birthdays within a specified number of days.
+
+    Args:
+        days (int, optional): Number of days to check for upcoming birthdays (1–365). Default is 7.
+        db (Session, optional): SQLAlchemy session dependency.
+        current_user (User, optional): Current authenticated user.
+
+    Returns:
+        List[ContactBirthday]: List of contacts with upcoming birthdays.
+    """
     items = crud.upcoming_birthdays(db, days)
     return [{"contact": it["contact"], "days_until": it["days_until"], "next_birthday": it["next_birthday"]} for it in items]
 
@@ -112,3 +199,7 @@ app.add_middleware(
 @limiter.limit("5/minute")
 def read_users_me(request: Request, current_user: models.User = Depends(get_current_user)):
     return current_user
+
+@app.get("/admin-only")
+def admin_area(user: User = Depends(require_admin)):
+    return {"msg": "Welcome admin!"}

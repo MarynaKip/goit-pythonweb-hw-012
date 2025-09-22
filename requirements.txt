@@ -10,3 +10,8 @@ slowapi
 fastapi-mail
 cloudinary
 python-multipart
+sphinx
+pytest-cov
+pytest
+httpx
+redis

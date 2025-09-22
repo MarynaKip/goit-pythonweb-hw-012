@@ -2,6 +2,8 @@ from sqlalchemy import Column, Integer, String, Date, Text, Boolean, ForeignKey
 from sqlalchemy.orm import relationship
 from .database import Base
 
+role = Column(String(20), default="user")
+
 class User(Base):
     __tablename__ = "users"
 

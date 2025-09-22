@@ -1,15 +1,70 @@
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from sqlalchemy.orm import Session
 from fastapi.security import OAuth2PasswordRequestForm
-
+from fastapi_mail import FastMail, MessageSchema
+from jose import jwt
+from datetime import datetime, timedelta
+from app.config import settings
 from app import models, schemas
 from app.auth import get_password_hash, verify_password, create_access_token, get_db, get_current_user
 import cloudinary.uploader
 
 router = APIRouter()
 
+RESET_SECRET = "reset-secret"
+
+@router.post("/request-password-reset")
+async def request_reset(email: str):
+    token = jwt.encode(
+        {"sub": email, "exp": datetime.utcnow() + timedelta(minutes=30)},
+        RESET_SECRET
+    )
+    link = f"http://localhost:8000/auth/reset-password?token={token}"
+    message = MessageSchema(
+        subject="Password reset",
+        recipients=[email],
+        body=f"Click here: {link}",
+        subtype="plain"
+    )
+    fm = FastMail(settings.mail_config)
+    await fm.send_message(message)
+    return {"msg": "Reset email sent"}
+
+@router.post("/reset-password")
+def reset_password(token: str, new_password: str, db: Session = Depends(get_db)):
+    try:
+        payload = jwt.decode(token, RESET_SECRET)
+        email = payload["sub"]
+    except:
+        raise HTTPException(status_code=400, detail="Invalid token")
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    user.password = hash_password(new_password)
+    db.commit()
+    return {"msg": "Password updated"}
+
 @router.post("/register", response_model=schemas.UserOut, status_code=201)
 def register(user: schemas.UserCreate, db: Session = Depends(get_db)):
+    """
+    Register a new user.
+
+    Creates a new user account with the given email and password.
+    The password is hashed before storing in the database.
+
+    Args:
+        user (UserCreate): User registration data (email, password).
+        db (Session, optional): SQLAlchemy session dependency.
+
+    Returns:
+        UserOut: Newly created user information (without password).
+
+    Raises:
+        HTTPException: 
+            - 409 if email already exists.
+    """
     if db.query(models.User).filter(models.User.email == user.email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
     hashed_pw = get_password_hash(user.password)
@@ -21,6 +76,20 @@ def register(user: schemas.UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=schemas.Token)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    """
+    Authenticate a user and return a JWT access token.
+
+    Args:
+        form_data (OAuth2PasswordRequestForm): Form data containing username (email) and password.
+        db (Session, optional): SQLAlchemy session dependency.
+
+    Returns:
+        Token: Access token and token type.
+
+    Raises:
+        HTTPException:
+            - 401 if credentials are invalid.
+    """
     user = db.query(models.User).filter(models.User.email == form_data.username).first()
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid credentials")
@@ -29,6 +98,19 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
 
 @router.post("/avatar")
 def upload_avatar(file: UploadFile = File(...), current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """
+    Upload an avatar for the current user.
+
+    The file is uploaded to Cloudinary, and the avatar URL is saved in the database.
+
+    Args:
+        file (UploadFile): Image file to upload.
+        current_user (User, optional): Current authenticated user.
+        db (Session, optional): SQLAlchemy session dependency.
+
+    Returns:
+        dict: Uploaded avatar URL.
+    """
     result = cloudinary.uploader.upload(file.file, folder="avatars")
     current_user.avatar_url = result["secure_url"]
     db.commit()
