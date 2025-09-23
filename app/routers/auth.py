@@ -17,6 +17,20 @@ RESET_ALGORITHM = "HS256"
 
 @router.post("/request-password-reset")
 async def request_reset(email: str, db: Session = Depends(get_db)):
+    """
+    Initiate a password reset request for a user.
+
+    This endpoint generates a temporary JWT reset token if the user exists,
+    sends it via email with a reset link, and always responds with a generic
+    message to avoid leaking whether the email is registered.
+
+    Args:
+        email (str): The email address of the user requesting a password reset.
+        db (Session): SQLAlchemy database session dependency.
+
+    Returns:
+        dict: A message indicating that if the email exists, a reset link has been sent.
+    """
     user = db.query(models.User).filter(models.User.email == email).first()
     if not user:
         return {"msg": "If the email exists, a reset link has been sent."}
@@ -37,12 +51,29 @@ async def request_reset(email: str, db: Session = Depends(get_db)):
         fm = FastMail(settings.mail_config)
         await fm.send_message(message)
     except Exception:
-        # в тестах/локально почта может не работать -> логируем и вернём успешный ответ
         pass
     return {"msg": "If the email exists, a reset link has been sent."}
 
 @router.post("/reset-password")
 def reset_password(token: str, new_password: str, db: Session = Depends(get_db)):
+    """
+    Reset a user's password using a valid reset token.
+
+    This endpoint decodes the provided reset token, verifies the user exists,
+    and updates the stored hashed password.
+
+    Args:
+        token (str): JWT reset token received from the password reset email.
+        new_password (str): The new password to set for the user.
+        db (Session): SQLAlchemy database session dependency.
+
+    Raises:
+        HTTPException: 400 if the token is invalid.
+        HTTPException: 404 if no user is found for the token's email.
+
+    Returns:
+        dict: A message confirming that the password has been updated.
+    """
     try:
         payload = jwt.decode(token, RESET_SECRET, algorithms=[RESET_ALGORITHM])
         email = payload.get("sub")

@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import date
 
-from . import models, schemas
+from app import models, schemas
 
 def create_contact(db: Session, contact_in: schemas.ContactCreate, user_id: int) -> models.Contact:
     db_contact = models.Contact(**contact_in.dict(), user_id=user_id)

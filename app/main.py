@@ -198,8 +198,32 @@ app.add_middleware(
 @app.get("/me")
 @limiter.limit("5/minute")
 def read_users_me(request: Request, current_user: models.User = Depends(get_current_user)):
+    """
+    Retrieve the currently authenticated user's information.
+
+    This endpoint is rate-limited to 5 requests per minute per client.
+
+    Args:
+        request (Request): The incoming FastAPI request.
+        current_user (models.User): The authenticated user dependency.
+
+    Returns:
+        models.User: The current authenticated user's database model.
+    """
     return current_user
 
 @app.get("/admin-only")
 def admin_area(user: User = Depends(require_admin)):
+    """
+    Access the admin-only area.
+
+    This endpoint is restricted to users with the "admin" role. Access is enforced
+    by the `require_admin` dependency.
+
+    Args:
+        user (User): The authenticated admin user dependency.
+
+    Returns:
+        dict: A welcome message for admin users.
+    """
     return {"msg": "Welcome admin!"}

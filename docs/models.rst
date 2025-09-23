@@ -1,7 +1,18 @@
-models module
-=============
+Application Modules
+===================
 
-.. automodule:: models
+Authentication
+--------------
+
+.. automodule:: app.routes.auth
    :members:
-   :show-inheritance:
    :undoc-members:
+   :show-inheritance:
+
+Main
+----
+
+.. automodule:: app.main
+   :members:
+   :undoc-members:
+   :show-inheritance:

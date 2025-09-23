@@ -1,7 +1,7 @@
-main module
-===========
+Main
+====
 
-.. automodule:: main
+.. automodule:: app.main
    :members:
-   :show-inheritance:
    :undoc-members:
+   :show-inheritance:

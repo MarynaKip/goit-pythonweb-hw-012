@@ -1,7 +1,7 @@
-auth module
-===========
+Authentication
+==============
 
-.. automodule:: auth
+.. automodule:: app.routes.auth
    :members:
-   :show-inheritance:
    :undoc-members:
+   :show-inheritance:

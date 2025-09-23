@@ -1,7 +1,7 @@
-config module
-=============
+Config
+======
 
-.. automodule:: config
+.. automodule:: app.config
    :members:
-   :show-inheritance:
    :undoc-members:
+   :show-inheritance:
