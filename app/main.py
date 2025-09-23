@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, Query, Request
+from fastapi import FastAPI, Depends, HTTPException, Query, Request, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
 from slowapi import Limiter
@@ -12,6 +12,9 @@ from app.auth import get_current_user, require_admin
 from app.database import SessionLocal, engine, Base
 from app.models import User
 from app.routers import auth
+from app.services.redis_service import get_cached_user, cache_user
+
+router = APIRouter()
 
 Base.metadata.create_all(bind=engine)
 
@@ -210,7 +213,16 @@ def read_users_me(request: Request, current_user: models.User = Depends(get_curr
     Returns:
         models.User: The current authenticated user's database model.
     """
-    return current_user
+    cached = get_cached_user(current_user.id)
+    if cached:
+        return {"source": "redis", "user": cached}
+    user_data = {
+        "id": current_user.id,
+        "email": current_user.email,
+        "role": current_user.role,
+    }
+    cache_user(current_user.id, user_data, ttl=60)
+    return {"source": "db", "user": user_data}
 
 @app.get("/admin-only")
 def admin_area(user: User = Depends(require_admin)):
@@ -227,3 +239,4 @@ def admin_area(user: User = Depends(require_admin)):
         dict: A welcome message for admin users.
     """
     return {"msg": "Welcome admin!"}
+
