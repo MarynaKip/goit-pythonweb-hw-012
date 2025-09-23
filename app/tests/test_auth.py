@@ -12,12 +12,13 @@ def test_register_user(client):
     assert "id" in response.json()
     assert response.json()["email"] == "test4@example.com"
 
-
 def test_login_user(client):
-    response = client.post("/auth/login", data={
-        "username": "test3@example.com",
-        "password": "StrongPass123"
-    })
+    client.post("/auth/register", json={"email": "test_login@example.com", "password": "StrongPass123"})
+    
+    response = client.post(
+        "/auth/login",
+        data={"username": "test_login@example.com", "password": "StrongPass123"},
+    )
     assert response.status_code == 200
-    assert "access_token" in response.json()
-
+    data = response.json()
+    assert "access_token" in data

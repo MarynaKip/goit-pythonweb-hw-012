@@ -1,12 +1,11 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
 from typing import List, Optional
-from datetime import date, datetime, timedelta
+from datetime import date
 
 from . import models, schemas
 
-def create_contact(db: Session, contact_in: schemas.ContactCreate) -> models.Contact:
-    db_contact = models.Contact(**contact_in.dict())
+def create_contact(db: Session, contact_in: schemas.ContactCreate, user_id: int) -> models.Contact:
+    db_contact = models.Contact(**contact_in.dict(), user_id=user_id)
     db.add(db_contact)
     db.commit()
     db.refresh(db_contact)
@@ -50,8 +49,17 @@ def delete_contact(db: Session, contact_id: int) -> bool:
     db.commit()
     return True
 
-def upcoming_birthdays_from_list(contacts, days: int = 7):
+def upcoming_birthdays(db: Session, days: int = 7, user_id: Optional[int] = None):
+    """
+    Returns list of closets birthdays frim today.
+    If user_id passed — limits by user.
+    """
     today = date.today()
+    contacts_query = db.query(models.Contact)
+    if user_id:
+        contacts_query = contacts_query.filter(models.Contact.user_id == user_id)
+    contacts = contacts_query.all()
+
     result = []
     for c in contacts:
         b = c.birthday

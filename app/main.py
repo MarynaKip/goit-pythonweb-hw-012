@@ -30,7 +30,7 @@ def get_db():
         db.close()
 
 @app.post("/contacts/", response_model=schemas.ContactOut, status_code=201)
-def create_contact(contact: schemas.ContactCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def create_contact(contact: schemas.ContactCreate, db: Session = Depends(get_db), current_user:  models.User = Depends(get_current_user)):
     """
     Create a new contact for the current user.
 
@@ -166,7 +166,7 @@ def delete_contact(contact_id: int, db: Session = Depends(get_db), current_user:
     return
 
 @app.get("/contacts/upcoming_birthdays", response_model=List[schemas.ContactBirthday])
-def get_upcoming_birthdays(days: int = Query(7, ge=1, le=365), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_upcoming_birthdays(days: int = Query(7, ge=1, le=365), db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     """
     Retrieve upcoming birthdays within a specified number of days.
 
@@ -178,7 +178,7 @@ def get_upcoming_birthdays(days: int = Query(7, ge=1, le=365), db: Session = Dep
     Returns:
         List[ContactBirthday]: List of contacts with upcoming birthdays.
     """
-    items = crud.upcoming_birthdays(db, days)
+    items = crud.upcoming_birthdays(db, days, current_user.id)
     return [{"contact": it["contact"], "days_until": it["days_until"], "next_birthday": it["next_birthday"]} for it in items]
 
 
