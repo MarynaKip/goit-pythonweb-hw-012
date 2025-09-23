@@ -9,6 +9,8 @@ from app.config import settings
 from app import models, schemas
 from app.auth import get_password_hash, verify_password, create_access_token, get_db, get_current_user
 import cloudinary.uploader
+from app.config import mail_config
+
 
 router = APIRouter()
 
@@ -48,10 +50,11 @@ async def request_reset(email: str, db: Session = Depends(get_db)):
         subtype="plain"
     )
     try:
-        fm = FastMail(settings.mail_config)
+        fm = FastMail(mail_config)
         await fm.send_message(message)
-    except Exception:
-        pass
+    except Exception as e:
+        print("Mail error:", e)
+        raise
     return {"msg": "If the email exists, a reset link has been sent."}
 
 @router.post("/reset-password")

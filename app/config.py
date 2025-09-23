@@ -12,11 +12,11 @@ class Settings(BaseSettings):
     CLOUDINARY_CLOUD_NAME: str = ""
     CLOUDINARY_API_KEY: str = ""
     CLOUDINARY_API_SECRET: str = ""
-    MAIL_USERNAME: str = "your_email@gmail.com"
-    MAIL_PASSWORD: str = "your_email_password"
-    MAIL_FROM: EmailStr = "your_email@gmail.com"
+    MAIL_USERNAME: str = "velva61@ethereal.email"
+    MAIL_PASSWORD: str = "tBaCmpZ4Ch7anRvxaw"
+    MAIL_FROM: EmailStr = "velva61@ethereal.email"
     MAIL_PORT: int = 587
-    MAIL_SERVER: str = "smtp.gmail.com"
+    MAIL_SERVER: str = "smtp.ethereal.email"
     MAIL_FROM_NAME: str = "FastAPI App"
     MAIL_STARTTLS: bool = True
     MAIL_SSL_TLS: bool = False
@@ -39,7 +39,8 @@ if os.path.exists(settings.MAIL_TEMPLATE_FOLDER):
         MAIL_FROM_NAME=settings.MAIL_FROM_NAME,
         MAIL_STARTTLS=settings.MAIL_STARTTLS,
         MAIL_SSL_TLS=settings.MAIL_SSL_TLS,
-        TEMPLATE_FOLDER=settings.MAIL_TEMPLATE_FOLDER
+        TEMPLATE_FOLDER=settings.MAIL_TEMPLATE_FOLDER,
+        VALIDATE_CERTS=False
     )
 else:
     mail_config = None
